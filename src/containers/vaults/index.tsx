@@ -1,8 +1,9 @@
-import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
+import { BikeLoader } from "@/shared/components/BikeLoader";
 import NoActivity from "@/shared/components/EmptyData";
-import { LoadingIndicator } from "@/shared/components/LoadingIndicator";
+import { VaultCardsSkeleton } from "@/shared/components/PageSkeletons";
 import { useInfiniteScroll } from "@filedgr/web-core/react";
-import { Bike } from "lucide-react";
+import { AlertTriangle, Bike } from "lucide-react";
 import { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { GlobalSelectors } from "../global/selectors";
@@ -18,6 +19,7 @@ const Vaults = () => {
   const isFetching = useSelector(vaultsSelectors.isFetching);
   const currentPage = useSelector(vaultsSelectors.currentPage);
   const hasMore = useSelector(vaultsSelectors.hasMore);
+  const error = useSelector(vaultsSelectors.error);
   const authData = useSelector(GlobalSelectors.authData);
 
   useEffect(() => {
@@ -31,20 +33,7 @@ const Vaults = () => {
       dispatch(vaultsActions.fetchVaultsStart({ page: currentPage + 1 })),
   });
 
-  if (!isFirstLoading && vaults.length === 0) {
-    return (
-      <div className="min-h-screen">
-        <div className="max-w-5xl mx-auto py-8 px-4">
-          <div className="flex justify-center items-center mt-16">
-            <NoActivity
-              title="No Motorcycles Found"
-              description="No motorcycles have been registered yet. Motorcycles will appear here once the dealership registers them."
-            />
-          </div>
-        </div>
-      </div>
-    );
-  }
+  const isEmpty = !isFirstLoading && vaults.length === 0;
 
   return (
     <div className="min-h-screen">
@@ -56,7 +45,7 @@ const Vaults = () => {
               Your motorcycles
             </h1>
           </div>
-          {!isFirstLoading && (
+          {!isFirstLoading && !isEmpty && (
             <span className="flex items-center gap-2 text-sm text-muted-foreground">
               <Bike className="h-4 w-4 text-primary" />
               {vaults.length} registered
@@ -65,13 +54,31 @@ const Vaults = () => {
         </div>
 
         {isFirstLoading ? (
-          <div className="grid gap-6 md:grid-cols-2">
-            {Array.from({ length: 2 }).map((_, index) => (
-              <Skeleton
-                className="h-[44svh] min-h-[340px] w-full rounded-2xl"
-                key={index}
+          <VaultCardsSkeleton />
+        ) : isEmpty ? (
+          <div className="mt-16 flex flex-col items-center justify-center">
+            {error ? (
+              <>
+                <NoActivity
+                  icon={AlertTriangle}
+                  title="Couldn't Load Motorcycles"
+                  description="Something went wrong while loading your motorcycles. Please try again."
+                />
+                <Button
+                  variant="outline"
+                  onClick={() =>
+                    dispatch(vaultsActions.fetchVaultsStart({ page: 1 }))
+                  }
+                >
+                  Try again
+                </Button>
+              </>
+            ) : (
+              <NoActivity
+                title="No Motorcycles Found"
+                description="No motorcycles have been registered yet. Motorcycles will appear here once the dealership registers them."
               />
-            ))}
+            )}
           </div>
         ) : (
           <>
@@ -80,12 +87,12 @@ const Vaults = () => {
                 <VaultItem key={vault.id} vault={vault} />
               ))}
             </div>
-            {hasMore && vaults.length > 0 && (
+            {hasMore && (
               <div ref={sentinelRef} aria-hidden className="h-px w-full" />
             )}
             {isFetching && (
               <div className="mt-8 flex w-full items-center justify-center">
-                <LoadingIndicator />
+                <BikeLoader />
               </div>
             )}
           </>

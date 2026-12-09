@@ -1,10 +1,13 @@
+import { getFixtureFileUrl } from "@/shared/fixtures";
+
 const env = import.meta.env.VITE_ENV || "development";
-const getIPFsPubAddr = () => {
+// Dev reads public files from a path-style gateway; test and prod keep the per-CID subdomain.
+const getIPFsPubUrl = (cid: string) => {
   return env === "development"
-    ? ".ipfs.pub.dev.filedgr.network/#/home"
+    ? `https://ipfs.filedgr.network/ipfs/${cid}`
     : env === "testnet"
-      ? ".ipfs.pub.test.filedgr.network/#/home"
-      : ".ipfs.pub.filedgr.network/#/home";
+      ? `https://${cid}.ipfs.pub.test.filedgr.network/#/home`
+      : `https://${cid}.ipfs.pub.filedgr.network/#/home`;
 };
 const getIPFsPrivAddr = () => {
   return env === "development"
@@ -15,8 +18,8 @@ const getIPFsPrivAddr = () => {
 };
 
 export const getIPFSIMGAddr = (cid: string) => {
-  return `https://${cid}${getIPFsPubAddr()}`;
+  return getFixtureFileUrl(cid) ?? getIPFsPubUrl(cid);
 };
 export const getIPFSIMGAddrPrivate = (cid: string) => {
-  return `https://${cid}${getIPFsPrivAddr()}`;
+  return getFixtureFileUrl(cid) ?? `https://${cid}${getIPFsPrivAddr()}`;
 };
