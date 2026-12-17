@@ -5,12 +5,12 @@
 // `useWeb3Auth` and `<Web3AuthProvider>` from here.
 import { isProduction } from "@/shared/constants/env";
 import {
+  FILEDGR_MODAL_CONFIG,
   Web3AuthProvider as CoreWeb3AuthProvider,
   useWeb3Auth,
 } from "@filedgr/web-core/auth";
 import {
   CHAIN_NAMESPACES,
-  WALLET_CONNECTORS,
   WEB3AUTH_NETWORK,
   Web3AuthOptions,
 } from "@web3auth/modal";
@@ -18,6 +18,15 @@ import React from "react";
 
 export { useWeb3Auth };
 export type { Web3AuthContextType } from "@filedgr/web-core/auth";
+
+// Web3Auth v11 sends this logo to its server when an email code is requested,
+// and the server rejects anything that is not a public https URL. A local dev
+// server (http://localhost) therefore uses the copy on the Filedgr web app.
+const LOGO_URL = `${
+  window.location.protocol === "https:"
+    ? window.location.origin
+    : "https://app.filedgr.network"
+}/filedgr-owl.png`;
 
 const clientId = import.meta.env.VITE_AUTH_CLIENT_ID;
 
@@ -46,37 +55,35 @@ const buildOptions = (): Web3AuthOptions => {
       : WEB3AUTH_NETWORK.SAPPHIRE_DEVNET,
     chains: [chainConfig],
     defaultChainId: chainConfig.chainId,
-    modalConfig: {
-      connectors: {
-        [WALLET_CONNECTORS.AUTH]: {
-          label: "auth",
-          loginMethods: {
-            google: { name: "Google", showOnModal: true },
-            apple: { name: "Apple", showOnModal: false },
-            twitter: { name: "Twitter", showOnModal: false },
-            facebook: { name: "Facebook", showOnModal: false },
-            discord: { name: "Discord", showOnModal: false },
-            farcaster: { name: "Farcaster", showOnModal: false },
-            github: { name: "GitHub", showOnModal: false },
-            reddit: { name: "Reddit", showOnModal: false },
-            line: { name: "Line", showOnModal: false },
-            kakao: { name: "Kakao", showOnModal: false },
-            linkedin: { name: "LinkedIn", showOnModal: false },
-            twitch: { name: "Twitch", showOnModal: false },
-            wechat: { name: "WeChat", showOnModal: false },
-            email_passwordless: { name: "Email", showOnModal: true },
-            sms_passwordless: { name: "SMS", showOnModal: false },
-          },
-        },
+    uiConfig: {
+      // Without these the modal shows the old owl set in the Web3Auth dashboard.
+      logoLight: LOGO_URL,
+      logoDark: LOGO_URL,
+      theme: {
+        primary: "#1B9A85",
+        onPrimary: "#FFFFFF",
       },
     },
+    // Google + Email, shared with the other Filedgr apps.
+    modalConfig: FILEDGR_MODAL_CONFIG,
   };
 };
+
+// HashRouter: the route is the hash, not the pathname.
+const getReturnPath = () => window.location.hash.slice(1) || "/";
 
 export const Web3AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => (
-  <CoreWeb3AuthProvider buildOptions={buildOptions}>
+  <CoreWeb3AuthProvider
+    buildOptions={buildOptions}
+    // Sign-in navigates this tab instead of opening a popup, as in
+    // filedgr-web-app. `login()` therefore never resolves for Google/email:
+    // web-core stashes the current route before leaving and
+    // <PostLoginRedirect> returns to it.
+    loginMode="redirect"
+    getReturnPath={getReturnPath}
+  >
     {children}
   </CoreWeb3AuthProvider>
 );
