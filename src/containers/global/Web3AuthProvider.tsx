@@ -19,6 +19,15 @@ import React from "react";
 export { useWeb3Auth };
 export type { Web3AuthContextType } from "@filedgr/web-core/auth";
 
+// Web3Auth v11 sends this logo to its server when an email code is requested,
+// and the server rejects anything that is not a public https URL. A local dev
+// server (http://localhost) therefore uses the copy on the Filedgr web app.
+const LOGO_URL = `${
+  window.location.protocol === "https:"
+    ? window.location.origin
+    : "https://app.filedgr.network"
+}/filedgr-owl.png`;
+
 const clientId = import.meta.env.VITE_AUTH_CLIENT_ID;
 
 const buildOptions = (): Web3AuthOptions => {
@@ -46,6 +55,15 @@ const buildOptions = (): Web3AuthOptions => {
       : WEB3AUTH_NETWORK.SAPPHIRE_DEVNET,
     chains: [chainConfig],
     defaultChainId: chainConfig.chainId,
+    uiConfig: {
+      // Without these the modal shows the old owl set in the Web3Auth dashboard.
+      logoLight: LOGO_URL,
+      logoDark: LOGO_URL,
+      theme: {
+        primary: "#1B9A85",
+        onPrimary: "#FFFFFF",
+      },
+    },
     // Google + Email, shared with the other Filedgr apps.
     modalConfig: FILEDGR_MODAL_CONFIG,
   };
